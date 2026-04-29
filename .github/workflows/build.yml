@@ -3,10 +3,10 @@ name: Build
 on:
   push:
     branches: [ master, main ]
+    tags:
+      - 'v*'
   pull_request:
     branches: [ master, main ]
-  release:
-    types: [ created ]
 
 jobs:
   build:
@@ -53,7 +53,7 @@ jobs:
           path: mdquery-cli*
 
   release:
-    if: github.event_name == 'release'
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -68,9 +68,10 @@ jobs:
         with:
           path: ./artifacts
 
-      - name: Upload release assets
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: ./artifacts/**/*
+          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

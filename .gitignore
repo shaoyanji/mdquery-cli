@@ -1,0 +1,22 @@
+# Binaries
+mdquery-cli
+mdquery-cli.exe
+
+# Build artifacts
+*.o
+*.a
+*.so
+
+# Test coverage
+*.out
+coverage.html
+
+# Go workspace file
+go.work
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
