@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -11,9 +12,6 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	gmtext "github.com/yuin/goldmark/text"
 	"gopkg.in/yaml.v3"
 )
 
@@ -29,47 +27,56 @@ type Document struct {
 	Headings []*HeadingNode `json:"headings" yaml:"headings"`
 }
 
-func extractText(n ast.Node, src []byte) string {
-	return strings.TrimSpace(string(n.Text(src)))
-}
-
 func parseMarkdown(r io.Reader) (*Document, error) {
-	md := goldmark.New()
-	src, err := io.ReadAll(r)
-	if err != nil {
-		return nil, err
-	}
-	reader := gmtext.NewReader(src)
-	doc := md.Parser().Parse(reader)
-
+	scanner := bufio.NewScanner(r)
 	var root []*HeadingNode
 	var stack []*HeadingNode
 
-	for child := doc.FirstChild(); child != nil; child = child.NextSibling() {
-		if child.Kind() == ast.KindHeading {
-			h := child.(*ast.Heading)
-			name := string(h.Text(src))
-			node := &HeadingNode{Level: h.Level, Name: name}
+	for scanner.Scan() {
+		line := scanner.Text()
+		trimmed := strings.TrimSpace(line)
 
-			for len(stack) > 0 && stack[len(stack)-1].Level >= node.Level {
-				stack = stack[:len(stack)-1]
+		// Check if this is a heading
+		if strings.HasPrefix(trimmed, "#") {
+			// Count the number of # characters
+			level := 0
+			for i, ch := range trimmed {
+				if ch == '#' {
+					level = i + 1
+				} else {
+					break
+				}
 			}
-			if len(stack) == 0 {
-				root = append(root, node)
-			} else {
-				parent := stack[len(stack)-1]
-				parent.Children = append(parent.Children, node)
+
+			if level > 0 && level < len(trimmed) && trimmed[level] == ' ' {
+				name := strings.TrimSpace(trimmed[level:])
+				node := &HeadingNode{Level: level, Name: name}
+
+				// Find the parent in the stack
+				for len(stack) > 0 && stack[len(stack)-1].Level >= node.Level {
+					stack = stack[:len(stack)-1]
+				}
+				if len(stack) == 0 {
+					root = append(root, node)
+				} else {
+					parent := stack[len(stack)-1]
+					parent.Children = append(parent.Children, node)
+				}
+				stack = append(stack, node)
 			}
-			stack = append(stack, node)
 		} else if len(stack) > 0 {
-			content := extractText(child, src)
-			if content != "" {
+			// Add content to the current heading
+			if trimmed != "" {
 				if stack[len(stack)-1].Text != "" {
 					stack[len(stack)-1].Text += "\n"
 				}
-				stack[len(stack)-1].Text += content
+				stack[len(stack)-1].Text += trimmed
 			}
 		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		return nil, err
 	}
 
 	var title string

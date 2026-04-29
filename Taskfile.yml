@@ -1,0 +1,39 @@
+version: '3'
+
+tasks:
+  default:
+    desc: Build the binary
+    cmds:
+      - go build -o mdquery-cli
+
+  build:
+    desc: Build the binary
+    cmds:
+      - go build -o mdquery-cli
+
+  prod:
+    desc: Build production binary with debug symbols stripped
+    cmds:
+      - go build -ldflags="-s -w" -o mdquery-cli
+    sources:
+      - "**/*.go"
+      - go.mod
+      - go.sum
+    generates:
+      - mdquery-cli
+
+  clean:
+    desc: Remove build artifacts
+    cmds:
+      - rm -f mdquery-cli
+
+  test:
+    desc: Run tests
+    cmds:
+      - go test -v
+
+  deps:
+    desc: Download and tidy dependencies
+    cmds:
+      - go mod download
+      - go mod tidy
