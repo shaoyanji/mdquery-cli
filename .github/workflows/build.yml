@@ -40,9 +40,9 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: 0
         run: |
-          BINARY_NAME=mdquery-cli
+          BINARY_NAME=mdquery-cli-${{ matrix.goos }}-${{ matrix.goarch }}
           if [ "$GOOS" = "windows" ]; then
-            BINARY_NAME=mdquery-cli.exe
+            BINARY_NAME=mdquery-cli-${{ matrix.goos }}-${{ matrix.goarch }}.exe
           fi
           go build -ldflags="-s -w" -o $BINARY_NAME
 
@@ -50,7 +50,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mdquery-cli-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: mdquery-cli*
+          path: mdquery-cli-${{ matrix.goos }}-${{ matrix.goarch }}*
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
